@@ -17,17 +17,19 @@ import "@markgrafhq/markgraf-react/css";
 
 ## Browser requirements
 
-The default Canvas renderer compiles and renders in an inline Web Worker. It
+The player compiles and draws each film in a Web Worker, onto a canvas. It
 requires Workers, transferable OffscreenCanvas, FinalizationRegistry, and
-worker-side CSS Font Loading; Content Security Policies must permit
-`worker-src blob:`. Fonts load before `ready` becomes true.
+worker-side CSS Font Loading; Content Security Policies must permit the
+package's worker file under `worker-src`. Fonts load before `ready` becomes true.
 
-There is no automatic renderer fallback. Select `renderer="svg"` explicitly
-when a main-thread SVG player is required.
+The worker and the fonts ship as files next to `markgraf-react.js` in
+`dist/assets/`, found through `new URL(..., import.meta.url)`; Vite, Next.js,
+Astro and webpack 5 copy them automatically. A page downloads the Latin font
+subsets once; films with other scripts fetch the extended files on demand.
 
 ## `<MarkgrafPlayer src=... />`
 
-Headless component that draws the scene directly into the selected Canvas2D or SVG surface. Bring your own controls.
+Headless component that draws the scene directly into a canvas. Bring your own controls.
 
 ```jsx
 import { MarkgrafPlayer } from "@markgrafhq/markgraf-react";
@@ -42,13 +44,12 @@ scene v1 {
 
 export default function App() {
   return <MarkgrafPlayer src={src} />;
-  // Or: <MarkgrafPlayer src={src} renderer="svg" />
 }
 ```
 
 ### Transparency
 
-Canvas and SVG players leave their outer surface transparent by default, for
+The player leaves its outer surface transparent by default, for
 both animated and static sequence sources. Pass `transparent={false}` to
 `<MarkgrafPlayer>` (or `{ transparent: false }` to `useMarkgraf`) to paint the
 selected theme's paper instead. This affects only the outer surface; diagram
@@ -56,7 +57,7 @@ nodes, captions, and nested surfaces retain their intended fills.
 
 ### Custom typography
 
-Canvas and SVG accept one font descriptor for all diagram lettering, including
+The player accepts one font descriptor for all diagram lettering, including
 nodes, edges, messages, variables, code spans, and sequence diagrams:
 
 ```jsx
@@ -71,12 +72,11 @@ const newspaperFont = {
 ```
 
 Supply the actual font file and its CSS weight descriptor. Use an absolute or
-data URL so the inline Canvas worker can fetch it; cross-origin servers must
+data URL so the canvas worker can fetch it; cross-origin servers must
 allow CORS. The CSS Font Loading API is required. The face loads before layout
 measurement and before `ready`, so text and its boxes use matching metrics.
 The selected family belongs to that player; omitting `font` preserves the
-standard typography. SDF/WebGL does not support custom fonts and rejects the
-option rather than ignoring it.
+standard typography.
 
 ## `useMarkgraf(src, opts?)` — custom UI
 
@@ -87,8 +87,7 @@ your own player shell when the current scene name should be visible.
 import { useMarkgraf } from "@markgrafhq/markgraf-react";
 
 export function Player({ src }) {
-  const api = useMarkgraf(src);          // canvas
-  // const api = useMarkgraf(src, { renderer: "svg" });
+  const api = useMarkgraf(src);
   return (
     <div>
       <canvas ref={api.elementRef} style={{ width: 600 }} />
@@ -117,7 +116,7 @@ export function Player({ src }) {
 
 ### Live node views
 
-Canvas and SVG players can replace a node front face with live React content.
+The player can replace a node front face with live React content.
 Address a node by its DSL ID and, for nested `inside` graphs, by the ancestor
 node IDs from outermost to innermost. The path contains ancestors only: a
 root-level `api` uses `{ node: "api" }`; `api` inside `system` uses
@@ -131,7 +130,6 @@ does not recreate a transferred canvas:
 ```jsx
 function Player({ src, connected }) {
   const api = useMarkgraf(src, {
-    renderer: "svg",
     nodeViews: [
       {
         node: "api",
@@ -143,7 +141,7 @@ function Player({ src, connected }) {
 
   return (
     <div style={{ position: "relative", width: 640, height: 360 }}>
-      <svg ref={api.elementRef} style={{ width: "100%", height: "100%" }} />
+      <canvas ref={api.elementRef} style={{ width: "100%", height: "100%" }} />
       {api.viewLayer}
     </div>
   );
@@ -157,15 +155,15 @@ an unregistered face retains its ordinary label fallback. Content stays live
 component state across seeks, dives, reverse travel, and fresh JSX at the same
 address. During native travel, miniature/background modes, and the
 reverse-facing side it is inert; the reverse face is an opaque blank native
-back, so neither the label nor a child view shows through. Flat Canvas/SVG
-themes support node views; isometric themes and static exports retain the DSL
-representation. SDF/WebGL does not support node views.
+back, so neither the label nor a child view shows through. Flat themes
+support node views; isometric themes and static exports retain the DSL
+representation.
 
 ### Returned API
 
 | Field          | Type                                  | Notes                                              |
 | -------------- | ------------------------------------- | -------------------------------------------------- |
-| `elementRef`   | `Ref<HTMLCanvasElement \| SVGSVGElement>` | attach to a `<canvas>` (default) or `<svg>`     |
+| `elementRef`   | `Ref<HTMLCanvasElement>`              | attach to a `<canvas>`                             |
 | `viewLayer`    | `ReactNode`                           | render beside `elementRef` in the same stable relative wrapper |
 | `time`         | `number`                              | seconds, updates each animation frame              |
 | `keyframe`     | `string`                              | name of the current scene span                     |
@@ -258,7 +256,7 @@ move, grows to `1.08`, then springs back to normal by the deadline. Arrival
 
 Subscribe after `api.ready`; subscriptions made before a player exists are
 no-ops. Retain and call each returned unsubscribe function (for example in a
-React effect cleanup); register anew after a source/renderer remount.
+React effect cleanup); register anew after a source remount.
 
 ```js
 const unsubscribe = api.onComplete(event => {
@@ -274,11 +272,6 @@ visible on its next render; `event.time` is the authoritative completion time.
 Pausing, seeking, starting a replacement move, or unmounting cancels the
 current bounded move and clears arrival emphasis without emitting completion.
 All seek methods retain the existing playing/paused state; a seek is not a pause.
-
-### Renderer choice
-
-- **`canvas`** (default) — Canvas2D with DPR-aware scaling and label springs.
-- **`svg`** — Inline SVG. Easier to inspect/style, scales crisply at any zoom, no DPR concerns. No spring labels.
 
 For readable diagrams, follow the [graph authoring guidance](https://github.com/i-am-the-slime/markgraf#writing-graphs-people-can-follow).
 

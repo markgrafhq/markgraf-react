@@ -75,17 +75,12 @@ export interface MarkgrafNodeAddress {
  * Reactive view of a mounted markgraf player.  `time`, `keyframe`, and
  * `playing` update on every animation frame. Imperative methods address the
  * currently mounted player, including when retained across renders.
- *
- * `elementRef` is typed by the renderer you chose:
- * - default / `"canvas"` → `Ref<HTMLCanvasElement | null>`
- * - `"svg"` → `Ref<SVGSVGElement | null>`
  */
-export interface MarkgrafApi<E extends Element = HTMLCanvasElement> {
+export interface MarkgrafApi {
   /**
-   * Attach to a `<canvas>` (default) or `<svg>` element. The player draws
-   * directly into the element.
+   * Attach to a `<canvas>`. A worker draws the film directly into it.
    */
-  readonly elementRef: MutableRefObject<E | null>;
+  readonly elementRef: MutableRefObject<HTMLCanvasElement | null>;
   /**
    * Render adjacent to `elementRef` inside a stable `position: relative`
    * wrapper. It owns the portal targets for registered node views.
@@ -114,6 +109,14 @@ export interface MarkgrafApi<E extends Element = HTMLCanvasElement> {
   playToStep(stepName: string, options?: MarkgrafPlaybackOptions): void;
   playNext(options?: MarkgrafPlaybackOptions): void;
   playPrevious(options?: MarkgrafPlaybackOptions): void;
+  /**
+   * Plays the part of the film that source lines `line` to `endLine` (1-based)
+   * make, again and again, with a short rest on its last frame. A seek or a
+   * bounded move ends the loop. Lines that make nothing end it too.
+   */
+  loopLines(line: number, endLine: number): void;
+  /** Ends a loop that `loopLines` started; the film goes on from where it is. */
+  endLoop(): void;
   /** `1.0` is normal. Does not change an opted-in move's captured deadline. */
   setSpeed(speed: number): void;
   onCueEnter(callback: (cue: MarkgrafCue) => void): () => void;
@@ -144,13 +147,11 @@ export interface MarkgrafFont {
   weight: string;
 }
 
-export interface UseMarkgrafOptions<R extends "canvas" | "svg" = "canvas"> {
-  /** `"canvas"` (default) or `"svg"`. Determines the type of `elementRef`. */
-  renderer?: R;
+export interface UseMarkgrafOptions {
   /** Visual theme. `"light"` (default), `"dark"`, or `"blueprint"`. */
   theme?: "light" | "dark" | "blueprint";
   /**
-   * Defaults to `true`: leave the outer Canvas/SVG surface transparent.
+   * Defaults to `true`: leave the outer canvas surface transparent.
    * Pass `false` to paint the selected theme's paper.
    */
   transparent?: boolean;
@@ -158,18 +159,18 @@ export interface UseMarkgrafOptions<R extends "canvas" | "svg" = "canvas"> {
   hover?: boolean;
   /** When `true`, the player holds on its current frame; `false` resumes. */
   paused?: boolean;
-  /** Live React content for selected Canvas/SVG node front faces. */
+  /** Live React content for selected canvas node front faces. */
   nodeViews?: readonly MarkgrafNodeView[];
   /**
    * Load this face before measuring or drawing. It applies only to this
-   * Canvas/SVG player; omitted options retain Markgraf's ordinary families.
+   * player; omitted options retain Markgraf's ordinary families.
    */
   font?: MarkgrafFont;
 }
 
 /**
  * Mount a markgraf player and drive it imperatively. To use `nodeViews`, keep
- * the canvas/SVG and returned `viewLayer` as siblings in one stable relative
+ * the canvas and returned `viewLayer` as siblings in one stable relative
  * wrapper:
  *
  * ```tsx
@@ -188,22 +189,12 @@ export interface UseMarkgrafOptions<R extends "canvas" | "svg" = "canvas"> {
  * inert while travelling or backgrounded. The native reverse-facing back is
  * opaque and blank.
  *
- * When `src` or `renderer` changes the player is torn down and re-mounted.
+ * When `src` changes the player is torn down and re-mounted.
  */
-export function useMarkgraf(src: string): MarkgrafApi<HTMLCanvasElement>;
-export function useMarkgraf(
-  src: string,
-  opts: UseMarkgrafOptions<"canvas">,
-): MarkgrafApi<HTMLCanvasElement>;
-export function useMarkgraf(
-  src: string,
-  opts: UseMarkgrafOptions<"svg">,
-): MarkgrafApi<SVGSVGElement>;
+export function useMarkgraf(src: string, opts?: UseMarkgrafOptions): MarkgrafApi;
 
-export type MarkgrafPlayerProps =
-  | {
+export type MarkgrafPlayerProps = {
       src: string;
-      renderer?: "canvas" | "svg";
       theme?: "light" | "dark" | "blueprint";
       /** Defaults to `true`: leave the outer surface transparent; `false` paints theme paper. */
       transparent?: boolean;
@@ -214,23 +205,12 @@ export type MarkgrafPlayerProps =
       paused?: boolean;
       nodeViews?: readonly MarkgrafNodeView[];
       font?: MarkgrafFont;
-    }
-  | {
-      src: string;
-      renderer: "sdf" | "webgl";
-      theme?: "light" | "dark" | "blueprint";
-      transparent?: boolean;
-      width?: number;
-      height?: number;
-      paused?: boolean;
-      nodeViews?: never;
-      font?: never;
     };
 
 /**
- * Minimal Canvas/SVG player. Its outer Canvas/SVG surface is transparent by
+ * Minimal player. Its outer canvas surface is transparent by
  * default; pass `transparent={false}` to paint theme paper. When `nodeViews`
  * are supplied it owns the stable relative wrapper and overlay layer
- * automatically. SDF/WebGL intentionally reject host views and custom fonts.
+ * automatically.
  */
 export const MarkgrafPlayer: FC<MarkgrafPlayerProps>;
