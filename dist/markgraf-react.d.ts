@@ -166,6 +166,14 @@ export interface UseMarkgrafOptions {
    * player; omitted options retain Markgraf's ordinary families.
    */
   font?: MarkgrafFont;
+  /**
+   * Colours for roles, e.g. `{ accent: "#E3EA5E" }`. `accent` is the
+   * travelling dot, its chip and trail; `danger`, `store`, `external` and the
+   * other box roles take theirs. Values are `#hex` or `oklch(l c h)`. A film's
+   * own `color` header lines win over these; unreadable values are reported
+   * and ignored.
+   */
+  colors?: Record<string, string>;
 }
 
 /**
@@ -205,6 +213,8 @@ export type MarkgrafPlayerProps = {
       paused?: boolean;
       nodeViews?: readonly MarkgrafNodeView[];
       font?: MarkgrafFont;
+      /** Colours for roles, e.g. `{ accent: "#E3EA5E" }`; see `UseMarkgrafOptions.colors`. */
+      colors?: Record<string, string>;
     };
 
 /**
