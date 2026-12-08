@@ -155,9 +155,8 @@ an unregistered face retains its ordinary label fallback. Content stays live
 component state across seeks, dives, reverse travel, and fresh JSX at the same
 address. During native travel, miniature/background modes, and the
 reverse-facing side it is inert; the reverse face is an opaque blank native
-back, so neither the label nor a child view shows through. Flat themes
-support node views; isometric themes and static exports retain the DSL
-representation.
+back, so neither the label nor a child view shows through. Static exports
+retain the DSL representation.
 
 ### Returned API
 
@@ -274,6 +273,72 @@ current bounded move and clears arrival emphasis without emitting completion.
 All seek methods retain the existing playing/paused state; a seek is not a pause.
 
 For readable diagrams, follow the [graph authoring guidance](https://github.com/i-am-the-slime/markgraf#writing-graphs-people-can-follow).
+
+## Single frames — `createFrameRenderer(src, opts?)`
+
+For a picture of one moment rather than playback — a scrub preview over a
+timeline, a thumbnail, a poster — prepare the film once and draw any of its
+moments at any size. Nothing goes in the page: the film is parsed, laid out
+and its fonts loaded once in a worker of its own. Each frame comes back as an
+`ImageBitmap`, or is drawn straight into a canvas you own.
+
+```js
+import { createFrameRenderer } from "@markgrafhq/markgraf-react";
+
+const frames = createFrameRenderer(src, { theme: "dark", fonts: { regular: "/fonts/Inter.woff2" } });
+await frames.ready;            // rejects if the film cannot be prepared
+frames.duration;               // seconds, filled in once ready; also frames.steps, frames.cues
+
+// Into a canvas you own: 440×264 pixels at devicePixelRatio 2 is a 220×132 frame.
+await frames.drawFrame(canvas, 12.5, { devicePixelRatio: 2 });
+
+// Or as a bitmap of your own.
+const bitmap = await frames.renderFrame(12.5, { width: 220, height: 132, devicePixelRatio: 2 });
+other.getContext("bitmaprenderer").transferFromImageBitmap(bitmap); // or drawImage, then bitmap.close()
+
+frames.dispose();              // ends the worker; pending and later frames reject
+```
+
+`theme`, `transparent` (default `true`), `fonts` and `colors` mean what they
+mean for `useMarkgraf`. `devicePixelRatio` defaults to the page's.
+
+- **Any size works.** The bitmap is `round(width × devicePixelRatio)` by
+  `round(height × devicePixelRatio)` device pixels; `drawFrame` takes its size
+  from the canvas. A frame smaller than a player can frame (200 × 180) is
+  never refused: it shows what the smallest player of its shape shows, scaled
+  down, and small text may become unreadable.
+- **`viewport: { width, height }`** frames the moment as a player that many CSS
+  pixels big would, then scales the picture down to the frame. Pass the main
+  player's size to preview what it will show.
+- **Frames are deterministic.** The same moment and size always draw the same
+  pixels: the camera is where the film puts it at that moment, not where a
+  playing player's camera has eased to, and travelling labels sit where they
+  belong. Times outside the film are clamped to `[0, duration]`; stills and
+  sequence diagrams have one picture and a `duration` of `0`.
+- **Frames are cheap.** Only the moment is interpreted and drawn; a 220 × 132
+  frame at `devicePixelRatio` 2 takes a few milliseconds. Frames are drawn in
+  the order asked for; when following a pointer, ask for the next frame once
+  the last one arrived.
+
+### `useMarkgrafFrames(src, opts?)`
+
+The same, tied to a component: the film is prepared while the component is
+mounted, again when `src` or the options change, and disposed on unmount.
+
+```jsx
+function ScrubPreview({ src, time }) {
+  const frames = useMarkgrafFrames(src, { theme: "dark" });
+  const preview = useRef(null);
+  useEffect(() => {
+    if (frames.ready) frames.drawFrame(preview.current, time);
+  }, [frames.ready, frames.drawFrame, time]);
+  return <canvas ref={preview} width={440} height={264} style={{ width: 220, height: 132 }} />;
+}
+```
+
+It returns `{ ready, duration, cues, steps, renderFrame, drawFrame }`;
+`renderFrame` and `drawFrame` are the same functions on every render and draw
+with the current film.
 
 ## License
 
