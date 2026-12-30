@@ -1,6 +1,6 @@
 {
   "name": "@markgrafhq/markgraf-react",
-  "version": "0.0.63",
+  "version": "0.0.64",
   "description": "React hook + component for embedding markgraf animations. Drives play/pause/seek and exposes time + keyframe as reactive state.",
   "type": "module",
   "main": "./dist/markgraf-react.js",
@@ -16,11 +16,11 @@
       "style": "./dist/markgraf-react.css",
       "default": "./dist/markgraf-react.css"
     },
-    "./dist/VictorMono-Medium.woff2": "./dist/VictorMono-Medium.woff2",
-    "./dist/VictorMono-Bold.woff2": "./dist/VictorMono-Bold.woff2",
-    "./dist/VictorMono-MediumItalic.woff2": "./dist/VictorMono-MediumItalic.woff2",
-    "./dist/VictorMono-BoldItalic.woff2": "./dist/VictorMono-BoldItalic.woff2",
-    "./dist/VictorMono-LICENSE.txt": "./dist/VictorMono-LICENSE.txt"
+    "./dist/Pure-Regular.woff2": "./dist/Pure-Regular.woff2",
+    "./dist/Pure-Bold.woff2": "./dist/Pure-Bold.woff2",
+    "./dist/Pure-Italic.woff2": "./dist/Pure-Italic.woff2",
+    "./dist/Pure-BoldItalic.woff2": "./dist/Pure-BoldItalic.woff2",
+    "./dist/Pure-LICENSE.txt": "./dist/Pure-LICENSE.txt"
   },
   "files": [
     "dist",

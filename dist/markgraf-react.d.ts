@@ -140,7 +140,8 @@ export interface MarkgrafNodeView {
 }
 
 /**
- * The faces of a typeface, each a font file URL the browser can load
+ * The typeface of a film's text: `typeface: "serif"` for the serif Markgraf
+ * brings along, or the faces of your own, each a font file URL the browser can load
  * (WOFF2, WOFF, TTF or OTF), and of a monospace for `code` in labels. Any face
  * may be left out: italic text falls back to the regular face slanted, bold
  * text to the regular face emboldened, and bold italic to the italic or bold
@@ -150,6 +151,8 @@ export interface MarkgrafNodeView {
  * `mono`…`monoBoldItalic`.
  */
 export interface MarkgrafFonts {
+  /** The bundled serif. Your own text faces, when given, win over it. */
+  typeface?: "serif";
   regular?: string;
   bold?: string;
   italic?: string;
